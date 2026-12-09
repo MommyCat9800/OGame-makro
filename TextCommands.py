@@ -101,6 +101,13 @@ def stripNamespace(xml:ET) -> ET:
         'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"', ""
     ).replace("xsi:", "")
 
+def setName(name:str) -> None:
+    with open(os.path.join(DATA, "name.txt"), "w", encoding="utf-8") as f:
+        f.write(name)
+
+def getName() -> str:
+    with open(os.path.join(DATA, "name.txt"), "r", encoding="utf-8") as f:
+            return f.read()
 
 def loadXMLs() -> None:
     global players, highscore, universe, military
@@ -198,9 +205,12 @@ def getPlanets(hPos:int) -> list:
     return planets
 
 
-def findTarget(name="MommyCat") -> None:
+def findTarget(name="") -> None:
     global military
 
+    if name == "":
+        name = getName()
+    
     pID = getPlayerID(name)
     hPoi = int(getPlayerHPoints(pID, military))
 
@@ -216,10 +226,11 @@ def findTarget(name="MommyCat") -> None:
                 )
 
 
-def findSpot(galaxy="all", name="MommyCat"):
+def findSpot(galaxy="all", name=""):
     global highscore
 
-    xmls = ("players.xml", "highscore.xml", "universe.xml", "military.xml")
+    if name == "":
+        name = getName()
 
     pID = getPlayerID(name)
     if pID == -1:
@@ -556,8 +567,10 @@ try:
     loadXMLs()
 except:
     print(f"{ANSI_COLOR['GREY']}https://{ANSI_COLOR['BLUE']}s279-en{ANSI_COLOR['GREY']}.ogame.gameforge.com/game/index.php?page=ingame&component=overview{ANSI_COLOR["RESET"]}")
-    server = input(f"Please input {ANSI_COLOR['ORANGE']}YOUR{ANSI_COLOR['RESET']} 'server string' (blue part in printout above): ")
+    server = input(f"Please input {ANSI_COLOR['ORANGE']}YOUR{ANSI_COLOR['RESET']} 'server string' (blue part in printout above): {ANSI_COLOR['GREY']}")
+    playerName = input(f"{ANSI_COLOR['RESET']}Please input {ANSI_COLOR['ORANGE']}YOUR INGAME{ANSI_COLOR['RESET']} name: {ANSI_COLOR['GREY']}")
     os.makedirs(DATA, exist_ok=True)
+    setName(playerName)
     updateXMLs(server)
 print(f"{ANSI_COLOR["GREEN"]}* TextCommands running *{ANSI_COLOR["RESET"]}", flush=True)
 
