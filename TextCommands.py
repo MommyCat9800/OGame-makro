@@ -297,7 +297,7 @@ def addMult(x):
         x[i] = x[i].replace("k", "000")
 
     if len(x) > 5:
-        for i in range(int(x[5]), int(x[4])):
+        for i in range(int(x[4]), int(x[5])):
             addRes(x)
             x[1], x[2], x[3] = (
                 str(math.ceil(float(x[1]) * mult)),
