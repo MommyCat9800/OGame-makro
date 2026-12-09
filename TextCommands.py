@@ -14,6 +14,7 @@ import pyautogui as pag
 ANSI_COLOR = {
     "RED": "\033[31m",
     "GREEN": "\033[32m", 
+    "BLUE": "\x1b[34m",
     "GREY":"\033[90m",
     "ORANGE":"\x1b[38;5;215m",
     "RESET": "\033[0m"
@@ -86,7 +87,7 @@ def stripNamespace(xml:ET) -> ET:
     ).replace("xsi:", "")
 
 
-def setupXMLs() -> None:
+def loadXMLs() -> None:
     global players, highscore, universe, military
 
     players = ET.parse(DATA + "/players.xml").getroot()
@@ -100,9 +101,10 @@ def updateXMLs(*args) -> None:
         with open(os.path.join(DATA, "server.txt"), "w", encoding="utf-8") as f:
             f.write(args[0])
             server = args[0]
-    with open(os.path.join(DATA, "server.txt"), "r", encoding="utf-8") as f:
-        server = f.read()
-        url = "https://" + server + ".ogame.gameforge.com/api/"
+    else:
+        with open(os.path.join(DATA, "server.txt"), "r", encoding="utf-8") as f:
+            server = f.read()
+    url = "https://" + server + ".ogame.gameforge.com/api/"
     xmls = (
         "universe.xml",
         "players.xml",
@@ -119,7 +121,7 @@ def updateXMLs(*args) -> None:
         else:
             with open(os.path.join(DATA, xmls[i]), "w", encoding="utf-8") as f:
                 f.write(stripNamespace(requests.get(url + xmls[i]).text))
-    setupXMLs()
+    loadXMLs()
 
 
 def getPlayerID(pName:str) -> int:
@@ -286,11 +288,12 @@ def addMult(x):
             )
 
 
-def returnRes(amounts):
+def returnRes(amounts,reset=True):
     enough = ""
     for i in amounts:
         if amounts[i] < 0:
-            amounts[i] = 0
+            if reset:
+                amounts[i] = 0
             enough += f", {i}"
         kb.type(str(amounts[i]))
         kb.press(Key.tab)
@@ -335,7 +338,7 @@ def help(*args):
         },
         "retres": {
             "info": "returns resources from buffer and autofills them into cargobays slots and resets the buffer",
-            "arguments": "none",
+            "arguments": "?reset(0/1)",
         },
         "moonset": {
             "info": "just like retres but returns the resources needed to upgrade moonbase to lvl 6, robotics to lvl 10, sensors & jumpgate to lvl 1"
@@ -528,12 +531,24 @@ def onPress(key):
             #     print("* TextCommands running *")
 
 
-# main code
+# makro init
 print(f"{ANSI_COLOR["RED"]}* TextCommands initiating *{ANSI_COLOR["RESET"]}")
 try:
+    with open(os.path.join(DATA, "server.txt"), "r", encoding="utf-8") as fr:
+        server = fr.read()
+    loadXMLs()
+except:
+    print(f"{ANSI_COLOR['GREY']}https://{ANSI_COLOR['BLUE']}s279-en{ANSI_COLOR['GREY']}.ogame.gameforge.com/game/index.php?page=ingame&component=overview{ANSI_COLOR["RESET"]}")
+    server = input(f"Please input {ANSI_COLOR['ORANGE']}YOUR{ANSI_COLOR['RESET']} 'server string' (blue part in printout above): ")
+    os.makedirs(DATA, exist_ok=True)
+    updateXMLs(server)
+print(f"{ANSI_COLOR["GREEN"]}* TextCommands running *{ANSI_COLOR["RESET"]}", flush=True)
+
+
+        
+try:
+    # main code
     with keyboard.Listener(on_press=onPress) as listener:
-        setupXMLs()
-        print(f"{ANSI_COLOR["GREEN"]}* TextCommands running *{ANSI_COLOR["RESET"]}", flush=True)
         listener.join()
 
 except Exception:
