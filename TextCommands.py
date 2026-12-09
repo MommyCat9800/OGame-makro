@@ -9,6 +9,14 @@ import math
 import pyperclip as pp
 import pyautogui as pag
 
+# here is a list of TODO's:
+# line n/a -> add a hint feature
+# line 506 -> rework copy-paste
+# line 537 -> find a way to clear the terminal (not important tho)
+
+
+
+
 # global variables
 
 ANSI_COLOR = {
@@ -80,6 +88,13 @@ ship_type = {name: costs for names, costs in ship_data.items() for name in names
 # function definitions
 def throw(text:str) -> None:
     print(f"{ANSI_COLOR["ORANGE"]}! {text} !{ANSI_COLOR['RESET']}",flush=True)
+
+def isSet(L:list,index:int):
+    try:
+        L[index]
+        return True
+    except:
+        return False
 
 def stripNamespace(xml:ET) -> ET:
     return xml.replace(
@@ -288,12 +303,11 @@ def addMult(x):
             )
 
 
-def returnRes(amounts,reset=True):
+def returnRes(amounts):
     enough = ""
     for i in amounts:
         if amounts[i] < 0:
-            if reset:
-                amounts[i] = 0
+            amounts[i] = 0
             enough += f", {i}"
         kb.type(str(amounts[i]))
         kb.press(Key.tab)
@@ -303,7 +317,6 @@ def returnRes(amounts,reset=True):
         print(f"|- {i}: {amounts[i]}")
     if len(enough) != 0:
         print(f"|\n|- There was enough of {enough[2::]}")
-
 
 def help(*args):
     funkcie = {
@@ -444,11 +457,13 @@ def funCall(x, dlzka):
         subRes(x)
     elif x[0] == "retres":
         returnRes(resources)
-        resources = {
-            "metal": 0,
-            "crystal": 0,
-            "deuterium": 0,
-        }
+        reset = 1 if not isSet(x,1) else x[1]
+        if reset == 1:
+            resources = {
+                "metal": 0,
+                "crystal": 0,
+                "deuterium": 0,
+            }
     elif x[0] == "add":
         addMult(x)
     # elif x[0] == "sub":
@@ -496,6 +511,8 @@ def onPress(key):
         elif commStarted and key.vk in numpad_map:
             command += numpad_map[key.vk]
             print(numpad_map[key.vk], end="", flush=True)
+        # TODO rework paste from clipboard to wait for a word "paste"
+        # after the word "paste" was detected proceed with rewriting it as the last thing in clipboard
         elif str(key) == "'\\x03'":
             counter = 0
             while True:
@@ -525,7 +542,7 @@ def onPress(key):
                     commStarted = False
                 command = command[:-1]
                 print("\b \b", end="", flush=True)
-            # TODO: najst sposob ako vycistit terminal... tento nejde
+            # TODO: find a way to clear the terminal... this one does not work
             # elif str(key) == "Key.insert":
             #     os.system("cls")
             #     print("* TextCommands running *")
@@ -545,15 +562,15 @@ except:
 print(f"{ANSI_COLOR["GREEN"]}* TextCommands running *{ANSI_COLOR["RESET"]}", flush=True)
 
 
-        
+
+# main code
 try:
-    # main code
     with keyboard.Listener(on_press=onPress) as listener:
         listener.join()
 
 except Exception:
-    print("\nProgram spadol s chybou:")
+    print("\nProgram crashed with error:")
     traceback.print_exc()
 
 finally:
-    input("\nStlač ENTER pre ukončenie...")
+    input("\nPress ENTER to quit...")
