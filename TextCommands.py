@@ -10,6 +10,8 @@ import pyperclip as pp
 import pyautogui as pag
 
 # here is a list of TODO's:
+# line n/a -> add a building command that would work similar to the ship command
+#          -> maybe sort it by category (resources/res, )
 # line n/a -> add a hint feature
 # line 506 -> rework copy-paste
 # line 537 -> find a way to clear the terminal (not important tho)
