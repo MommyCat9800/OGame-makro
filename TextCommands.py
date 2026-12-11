@@ -33,7 +33,7 @@ ANSI_COLOR = {
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, "data")
 
-lastCopy = ""
+lastCopy = pp.paste()
 command = ""
 commStarted = False
 
@@ -242,7 +242,7 @@ def findSpot(galaxy="all", name=""):
     planets = getPlanets(hPos)
 
     planets.sort()
-    sortedPlanets = {"1": [], "2": [], "3": [], "4": [], "5": []}
+    sortedPlanets = {"1": [], "2": [], "3": [], "4": [], "5": [],"6":[]}
     for i in planets:
         i = i.split(":")
         for g in sortedPlanets:
