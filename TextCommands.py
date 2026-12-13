@@ -1,6 +1,5 @@
-from pynput import keyboard, mouse
+from pynput import keyboard
 from pynput.keyboard import Key, Controller as kController
-from pynput.mouse import Button, Controller as mController
 import requests
 import xml.etree.ElementTree as ET
 import traceback
@@ -35,7 +34,7 @@ command = ""
 commStarted = False
 
 kb = kController()
-ms = mController()
+
 
 numpad_map = {
     96: "0",
