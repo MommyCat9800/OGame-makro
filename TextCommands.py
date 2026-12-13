@@ -16,19 +16,16 @@ import pyautogui as pag
 # line 506 -> rework copy-paste
 # line 537 -> find a way to clear the terminal (not important tho)
 
-
-
-
 # global variables
 
 ANSI_COLOR = {
     "RED": "\033[31m",
-    "GREEN": "\033[32m", 
+    "GREEN": "\033[32m",
     "BLUE": "\x1b[34m",
-    "GREY":"\033[90m",
-    "ORANGE":"\x1b[38;5;215m",
-    "RESET": "\033[0m"
-    }
+    "GREY": "\033[90m",
+    "ORANGE": "\x1b[38;5;215m",
+    "RESET": "\033[0m",
+}
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, "data")
@@ -88,28 +85,33 @@ ship_type = {name: costs for names, costs in ship_data.items() for name in names
 
 
 # function definitions
-def throw(text:str) -> None:
-    print(f"{ANSI_COLOR["ORANGE"]}! {text} !{ANSI_COLOR['RESET']}",flush=True)
+def throw(text: str) -> None:
+    print(f"{ANSI_COLOR["ORANGE"]}! {text} !{ANSI_COLOR['RESET']}", flush=True)
 
-def isSet(L:list,index:int):
+
+def isSet(L: list, index: int):
     try:
         L[index]
         return True
     except:
         return False
 
-def stripNamespace(xml:ET) -> ET:
+
+def stripNamespace(xml: ET) -> ET:
     return xml.replace(
         'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"', ""
     ).replace("xsi:", "")
 
-def setName(name:str) -> None:
+
+def setName(name: str) -> None:
     with open(os.path.join(DATA, "name.txt"), "w", encoding="utf-8") as f:
         f.write(name)
 
+
 def getName() -> str:
     with open(os.path.join(DATA, "name.txt"), "r", encoding="utf-8") as f:
-            return f.read()
+        return f.read()
+
 
 def loadXMLs() -> None:
     global players, highscore, universe, military
@@ -148,34 +150,34 @@ def updateXMLs(*args) -> None:
     loadXMLs()
 
 
-def getPlayerID(pName:str) -> int:
+def getPlayerID(pName: str) -> int:
     for p in players.findall("player"):
         if p.attrib["name"].lower() == pName.lower():
             return p.attrib["id"]
     return -1
 
 
-def getPlayerHPos(pID:int, highscoreType:ET) -> int:
+def getPlayerHPos(pID: int, highscoreType: ET) -> int:
     for p in highscoreType.findall("player"):
         if p.attrib["id"] == pID:
             return int(p.attrib["position"])
     return -1
 
 
-def getPlayerHPoints(pID:int, highscoreType:ET) -> int:
+def getPlayerHPoints(pID: int, highscoreType: ET) -> int:
     for p in highscoreType.findall("player"):
         if p.attrib["id"] == pID:
             return int(p.attrib["score"])
     return -1
 
 
-def getPlayerName(pID:int) -> str:
+def getPlayerName(pID: int) -> str:
     for p in players.findall("player"):
         if p.get("id") == pID:
             return p.get("name")
 
 
-def isActiveP(pid:int) -> bool:
+def isActiveP(pid: int) -> bool:
     for p in players.findall("player"):  # vyfiltruje neaktivnych hracov
         if p.attrib["id"] == pid:
             if "status" not in p.attrib:
@@ -184,7 +186,7 @@ def isActiveP(pid:int) -> bool:
                 return False
 
 
-def getPlanets(hPos:int) -> list:
+def getPlanets(hPos: int) -> list:
     unfilteredPIDs = []
     for p in highscore.findall("player"):  # hlada vsetkych hracov na vyssej priecke
         if int(p.attrib["position"]) < hPos:
@@ -212,7 +214,7 @@ def findTarget(name="") -> None:
 
     if name == "":
         name = getName()
-    
+
     pID = getPlayerID(name)
     hPoi = int(getPlayerHPoints(pID, military))
 
@@ -242,7 +244,7 @@ def findSpot(galaxy="all", name=""):
     planets = getPlanets(hPos)
 
     planets.sort()
-    sortedPlanets = {"1": [], "2": [], "3": [], "4": [], "5": [],"6":[]}
+    sortedPlanets = {"1": [], "2": [], "3": [], "4": [], "5": [], "6": []}
     for i in planets:
         i = i.split(":")
         for g in sortedPlanets:
@@ -271,11 +273,18 @@ def findSpot(galaxy="all", name=""):
     )
 
 
+def strToNum(x):
+    return x.replace("k","000").replace("h","000")
+
+
 def addRes(x):
     global resources
 
     for i in range(1, 4):
-        x[i] = x[i].replace("k", "000")
+        try:
+            x[i] = strToNum(x[i])
+        except:
+            pass
 
     resources["metal"] += int(x[1])
     resources["crystal"] += int(x[2])
@@ -296,7 +305,7 @@ def addMult(x):
         mult = 2
 
     for i in range(1, 4):
-        x[i] = x[i].replace("k", "000")
+        x[i] = strToNum(x[i])
 
     if len(x) > 5:
         for i in range(int(x[4]), int(x[5])):
@@ -330,6 +339,7 @@ def returnRes(amounts):
         print(f"|- {i}: {amounts[i]}")
     if len(enough) != 0:
         print(f"|\n|- There was enough of {enough[2::]}")
+
 
 def help(*args):
     funkcie = {
@@ -417,33 +427,6 @@ def shiplist():
                 print()
 
 
-def showTarget(x):
-    # x:825 y:75
-    initX, initY = pag.position()
-    for p in military.findall("player"):
-        if p.attrib["position"] == x[1]:
-            id = p.attrib["id"]
-            break
-    with open(os.path.join(DATA, "server.txt"), "r", encoding="utf-8") as f:
-        server = f.read()
-        url = (
-            "https://"
-            + server
-            + ".ogame.gameforge.com/game/index.php?page=highscore&site=1&category=1&searchRelId="
-            + str(id)
-        )
-    pag.click(825, 75)
-    pp.copy(url)
-    with kb.pressed(Key.ctrl):
-        kb.press("a")
-        kb.release("a")
-        kb.press("v")
-        kb.release("v")
-    kb.press(Key.enter)
-    kb.release(Key.enter)
-    pag.moveTo(initX, initY)
-
-
 def funCall(x, dlzka):
     global resources
     for i in range(0, dlzka):
@@ -470,7 +453,7 @@ def funCall(x, dlzka):
         subRes(x)
     elif x[0] == "retres":
         returnRes(resources)
-        reset = 1 if not isSet(x,1) else x[1]
+        reset = 1 if not isSet(x, 1) else x[1]
         if reset == 1:
             resources = {
                 "metal": 0,
@@ -493,10 +476,7 @@ def funCall(x, dlzka):
     elif x[0] == "ship":
         ship(x)
     elif x[0] == "target":
-        if len(x) == 2:
-            showTarget(x)
-        else:
-            findTarget()
+        findTarget()
     elif x[0] == "shiplist":
         shiplist()
 
@@ -568,14 +548,19 @@ try:
         server = fr.read()
     loadXMLs()
 except:
-    print(f"{ANSI_COLOR['GREY']}https://{ANSI_COLOR['BLUE']}s279-en{ANSI_COLOR['GREY']}.ogame.gameforge.com/game/index.php?page=ingame&component=overview{ANSI_COLOR["RESET"]}")
-    server = input(f"Please input {ANSI_COLOR['ORANGE']}YOUR{ANSI_COLOR['RESET']} 'server string' (blue part in printout above): {ANSI_COLOR['GREY']}")
-    playerName = input(f"{ANSI_COLOR['RESET']}Please input {ANSI_COLOR['ORANGE']}YOUR INGAME{ANSI_COLOR['RESET']} name: {ANSI_COLOR['GREY']}")
+    print(
+        f"{ANSI_COLOR['GREY']}https://{ANSI_COLOR['BLUE']}s279-en{ANSI_COLOR['GREY']}.ogame.gameforge.com/game/index.php?page=ingame&component=overview{ANSI_COLOR["RESET"]}"
+    )
+    server = input(
+        f"Please input {ANSI_COLOR['ORANGE']}YOUR{ANSI_COLOR['RESET']} 'server string' (blue part in printout above): {ANSI_COLOR['GREY']}"
+    )
+    playerName = input(
+        f"{ANSI_COLOR['RESET']}Please input {ANSI_COLOR['ORANGE']}YOUR INGAME{ANSI_COLOR['RESET']} name: {ANSI_COLOR['GREY']}"
+    )
     os.makedirs(DATA, exist_ok=True)
     setName(playerName)
     updateXMLs(server)
 print(f"{ANSI_COLOR["GREEN"]}* TextCommands running *{ANSI_COLOR["RESET"]}", flush=True)
-
 
 
 # main code
