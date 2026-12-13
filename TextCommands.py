@@ -274,7 +274,7 @@ def findSpot(galaxy="all", name=""):
 
 
 def strToNum(x):
-    return x.replace("k","000").replace("h","000")
+    return x.replace("k","000").replace("h","00")
 
 
 def addRes(x):
