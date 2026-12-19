@@ -57,7 +57,7 @@ resources = {
 }
 
 
-ship_data = {
+raw_ship_data = {
     # Civil Ships
     ("sc", "small_cargo"): [2000, 2000, 0],
     ("lc", "large_cargo"): [6000, 6000, 0],
@@ -75,12 +75,37 @@ ship_data = {
     ("bc", "battlecruiser"): [30000, 40000, 15000],
     ("bb", "bomber"): [50000, 25000, 15000],
     ("de", "destroyer"): [60000, 50000, 15000],
-    ("hs", "ds", "rip", "deathstar"): [5000000, 4000000, 1000000],
+    ("hs", "ds", "deathstar"): [5000000, 4000000, 1000000],
     ("rp", "reaper"): [85000, 55000, 20000],
 }
 
-# The "magic" flattening line:
-ship_type = {name: costs for names, costs in ship_data.items() for name in names}
+raw_building_data = {
+    # Resource tab
+    ("metalmine", "mmine"): [60, 15, 0, 1.5],
+    ("crystlamine", "cmine"): [48, 24, 0, 1.6],
+    ("deuteriummine", "deutmine", "dmine"): [225, 75, 0, 1.5],
+    ("solarplant", "splant"): [75, 30, 0, 1.5],
+    ("metalstorrage", "mstorrage"): [1000, 0, 0, 2],
+    ("crystalstorrage", "cstorrage"): [1000, 500, 0, 2],
+    ("deutstorrage", "dstorrage"): [1000, 1000, 0, 2],
+    ("fusion", "fusionreactor", "reactor"): [900, 360, 180, 1.8],
+    # Facilities tab
+    ("robo", "robotics"): [288, 86, 144, 2],
+    ("shipyard", "ship"): [288, 144, 72, 2],
+    ("researchlab", "research", "reslab"): [144, 288, 144, 2],
+    ("alliancedepo", "alidepo", "depo"): [20000, 40000, 0, 2],
+    ("missilesilo", "msilo"): [20000, 20000, 1000, 2],
+    ("nano", "nanite"): [1000000, 500000, 100000, 2],
+    ("terraformer", "terra"): [0, 50000, 100000, 2],
+    ("spacedock", "dock"): [200, 0, 50, 5],
+    ("ias", "IAS"): [90, 45, 15, 1.5],
+}
+
+# The "magic" flattening lines:
+ship_data = {name: costs for names, costs in raw_ship_data.items() for name in names}
+building_data = {
+    name: costs for names, costs in raw_building_data.items() for name in names
+}
 
 
 # function definitions
@@ -272,28 +297,34 @@ def findSpot(galaxy="all", name=""):
     )
 
 
-def strToNum(x):
-    return x.replace("k","000").replace("h","00")
+def strToNum(num):
+    try:
+        return int(num.replace("k", "000").replace("h", "00"))
+    except:
+        return int(num)
 
 
-def addRes(x):
+def addRes(toAdd):
     global resources
 
-    for i in range(1, 4):
-        try:
-            x[i] = strToNum(x[i])
-        except:
-            pass
+    metal,crystal,deuterium,*rest = toAdd
+    metal = strToNum(metal)
+    crystal = strToNum(crystal)
+    deuterium = strToNum(deuterium)
 
-    resources["metal"] += int(x[1])
-    resources["crystal"] += int(x[2])
-    resources["deuterium"] += int(x[3])
+    resources["metal"] += metal
+    resources["crystal"] += crystal
+    resources["deuterium"] += deuterium
 
 
-def subRes(x):
-    for i in range(1, len(x)):
-        x[i] = "-" + x[i]
-    addRes(x)
+def subRes(toAdd):
+    metal,crystal,deuterium,*rest = toAdd
+
+    metal = "-" + metal
+    crystal = "-" + crystal
+    deuterium = "-" + deuterium
+
+    addRes((metal,crystal,deuterium))
 
 
 def addMult(x):
@@ -375,8 +406,12 @@ def help(*args):
             "info": "returns resources from buffer and autofills them into cargobays slots and resets the buffer",
             "arguments": "?reset(0/1)",
         },
-        "moonset": {
+        "moonset/mset": {
             "info": "just like retres but returns the resources needed to upgrade moonbase to lvl 6, robotics to lvl 10, sensors & jumpgate to lvl 1"
+        },
+        "planetset/pset": {
+            "info": "just like retres but returns the resources needed to setup a planet based on the '*tier' argument",
+            "arguments": "*tier",
         },
     }
     if len(args) == 0:
@@ -384,14 +419,18 @@ def help(*args):
         for i in funkcie:
             print("|-", i)
     elif len(args) > 0:
-        if args[0] == "update" or args[0] == "updt":
+        if args[0] in ("update", "updt"):
             funkcia = "update/updt"
-        elif args[0] == "find" or args[0] == "findspot":
+        elif args[0] in ("find", "findspot"):
             funkcia = "find/findspot"
-        elif args[0] == "+" or args[0] == "-":
+        elif args[0] in ("+", "-"):
             funkcia = "+/-"
-        elif args[0] == "help" or args[0] == "h" or args[0] == "?":
+        elif args[0] in ("help", "h", "?"):
             funkcia = "help/h/?"
+        elif args[0] in ("pset", "planetset"):
+            funkcia = "planetset/pset"
+        elif args[0] in ("mset", "moonset"):
+            funkcia = "moonset/mset"
         else:
             funkcia = args[0]
 
@@ -407,7 +446,7 @@ def help(*args):
 def ship(x):
     x = list(x[1:])
     for i in range(1, 4):
-        x.insert(i, ship_type[x[0]][i - 1])
+        x.insert(i, ship_data[x[0]][i - 1])
     x[4] = int(x[4].replace("k", "000"))
     for i in range(1, 4):
         x[i] = x[i] * x[4]
@@ -415,7 +454,7 @@ def ship(x):
 
 
 def shiplist():
-    for i in ship_data:
+    for i in raw_ship_data:
         print("|- ", end="")
         ship_count = len(i)
         for z in range(ship_count):
@@ -426,57 +465,75 @@ def shiplist():
                 print()
 
 
-def funCall(x, dlzka):
+def funCall(command, dlzka):
     global resources
+    commandName, *args = command
+
     for i in range(0, dlzka):
         kb.press(Key.backspace)
         kb.release(Key.backspace)
-    if x[0] == "pos":
-        kb.type(f"[coordinates]{x[1]}:{x[2]}:{x[3]}[/coordinates]")
-    elif x[0] == "update" or x[0] == "updt":
+    if commandName == "pos":
+        galaxy, system, planet, *rest = args
+        print(rest)
+        kb.type(f"[coordinates]{galaxy}:{system}:{planet}[/coordinates]")
+    elif commandName in ("update", "updt"):
         try:
-            updateXMLs(x[1])
+            updateXMLs(command[1])
         except:
             updateXMLs()
         for i in range(dlzka):
             print("\b \b", end="", flush=True)
         print("* XMLs updated *")
-    elif x[0] == "find" or x[0] == "findspot":
+    elif commandName in ("find", "findspot"):
         try:
-            findSpot(x[1])
+            galaxy, *rest = args
+            findSpot(galaxy)
         except:
             findSpot()
-    elif x[0] == "+":
-        addRes(x)
-    elif x[0] == "-":
-        subRes(x)
-    elif x[0] == "retres":
+    elif commandName == "+":
+        addRes(args)
+    elif commandName == "-":
+        subRes(args)
+    elif commandName == "retres":
         returnRes(resources)
-        reset = 1 if not isSet(x, 1) else x[1]
+        reset = 1 if not isSet(command, 1) else command[1]
         if reset == 1:
             resources = {
                 "metal": 0,
                 "crystal": 0,
                 "deuterium": 0,
             }
-    elif x[0] == "add":
-        addMult(x)
+    elif commandName == "add":
+        addMult(command)
     # elif x[0] == "sub":
     #     subMult(x)
-    elif x[0] == "moonset":
+    elif commandName == "moonset" or commandName == "mset":
         forMoon = {"metal": 3689200, "crystal": 6682760, "deuterium": 3484600}
         returnRes(forMoon)
-        print("* lvl 10 robotics, lvl 6 moonbase, lvl 1 sensors & jumpgate *")
-    elif x[0] == "help" or x[0] == "h" or x[0] == "?":
-        if len(x) > 1:
-            help(x[1])
+        print("* lvl 10 robotics, lvl 6 moonbase, lvl 1 phalanx & jumpgate *")
+    elif commandName == "planetset" or commandName == "pset":
+        if command[1] == "1":
+            forPlanet = {
+                "metal": 5386813,
+                "crystal": 2091839,
+                "deuterium": 0,
+            }  # need to add robotics and lvl 2 nano
+            message = f"* lvl 10 mines, lvl 5 storrage, lvl 24 solar, lvl 10 robotics, lvl 2 nano *\n{ANSI_COLOR['ORANGE']}! robotics and nano not added yet !{ANSI_COLOR['RESET']}"
+        elif command[1] == "2":
+            forPlanet = {"metal": 0, "crystal": 0, "deuterium": 0}
+            message = f"* lvl 20 mines, lvl 12 robotics, lvl 4 nano, lvl 10 research, lvl 10 shipyard *\n{ANSI_COLOR['ORANGE']}! not added yet !{ANSI_COLOR['RESET']}"
+        returnRes(forPlanet)
+        print(message)
+    elif commandName == "help" or commandName == "h" or commandName == "?":
+        if len(command) > 1:
+            help(command[1])
         else:
             help()
-    elif x[0] == "ship":
-        ship(x)
-    elif x[0] == "target":
+    elif commandName == "ship":
+        ship(command)
+    elif commandName == "target":
         findTarget()
-    elif x[0] == "shiplist":
+    elif commandName == "shiplist":
         shiplist()
 
 
